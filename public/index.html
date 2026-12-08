@@ -1,20 +1,37 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مركز نتاشا</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f4e8c">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet"><title>مركز نتاشا</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#5a1128">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
-:root{--b:#1f4e8c;--b2:#2f6bb8;--g:#eef1f5;--g2:#d5dbe3;--t:#1c2733;--r:#c0392b}
-*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",sans-serif;background:var(--g);color:var(--t)}
-header{background:var(--b);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:20px}
-nav{display:flex;background:#fff;border-bottom:1px solid var(--g2);overflow-x:auto}nav button{flex:1;padding:12px 8px;border:0;background:none;font:inherit;white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent}
-nav button.on{color:var(--b);border-color:var(--b);font-weight:700}main{max-width:900px;margin:auto;padding:12px}
-input,button,textarea{font:inherit}input,textarea{width:100%;padding:10px;border:1px solid var(--g2);border-radius:8px;margin:4px 0;background:#fff}
-.btn{background:var(--b);color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer}.btn.s{background:#fff;color:var(--b);border:1px solid var(--b)}.btn.d{background:var(--r)}
-.box{background:#fff;border-radius:10px;padding:12px;margin:8px 0;border:1px solid var(--g2)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
-.low{border-color:var(--r);background:#fdf0ee}.tag{color:var(--r);font-weight:700}.sm{font-size:13px;color:#5b6b7c}img.ph{width:48px;height:48px;object-fit:cover;border-radius:6px}
-#rd{width:100%;max-width:420px;margin:auto}.hide{display:none}
+:root{--b:#8b1e3f;--b2:#c2476a;--bd:#5a1128;--g:#f7f3f4;--g2:#e6d9dd;--t:#241a1d;--r:#d9480f;--rs:#fff1e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Tajawal,Tahoma,"Segoe UI",sans-serif;font-size:17px;background:var(--g);color:var(--t)}
+header{background:var(--bd);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:24px}
+header span:first-child:before{content:"ن";display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--b2);color:var(--bd);margin-inline-end:10px;font-size:22px}
+#who{font-weight:400;font-size:15px}
+nav{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--g2);overflow-x:auto;position:sticky;top:0;z-index:5}
+nav button{flex:none;padding:12px 18px;border:0;border-radius:999px;background:var(--g);font:inherit;font-weight:700;color:var(--t);cursor:pointer;min-height:48px;white-space:nowrap}
+nav button.on{background:var(--b);color:#fff}
+main{max-width:920px;margin:auto;padding:14px}
+input,textarea,select{font:inherit;width:100%;min-height:52px;padding:12px 14px;border:2px solid var(--g2);border-radius:14px;margin:5px 0;background:#fff;color:var(--t)}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--b)}
+input[type=checkbox]{min-height:0;width:22px!important;height:22px;margin:0 6px}
+button{font:inherit}
+.btn{background:var(--b);color:#fff;border:0;padding:14px 22px;min-height:52px;min-width:52px;border-radius:14px;font-weight:800;cursor:pointer;margin:4px 0}
+.btn:active{transform:scale(.97)}
+.btn.s{background:#fff;color:var(--b);border:2px solid var(--b)}
+.btn.d{background:var(--r)}
+.box{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px rgba(90,17,40,.08)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.low{background:var(--rs);box-shadow:inset 0 0 0 2px var(--r)}
+.tag{color:var(--r);font-weight:800}
+.sm{font-size:14px;color:#7a6168}
+h3{margin:4px 0 10px}
+img.ph{width:64px;height:64px;object-fit:cover;border-radius:12px}
+#rd{width:100%;max-width:440px;margin:auto}.hide{display:none}
+#login main{padding-top:40px}#login h3{font-size:24px}
 </style></head><body>
-<header><span>مركز نتاشا</span><span id="who" class="sm" style="color:#cfe0f5"></span></header>
+<header><span>مركز نتاشا</span><span id="who" class="sm"></span></header>
 <div id="login"><main><div class="box"><h3>تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم"><input id="lp" type="password" placeholder="كلمة المرور"><button class="btn" onclick="login()">دخول</button><p id="le" class="tag"></p></div></main></div>
 <div id="app" class="hide"><nav id="nav"></nav><main id="v"></main></div>
 <script>
