@@ -6,6 +6,8 @@ services:
     buildCommand: npm install
     startCommand: npm start
     envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
       - key: ADMIN_PASSWORD
         sync: false
       - key: DATA_DIR
