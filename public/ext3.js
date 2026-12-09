@@ -24,4 +24,4 @@ const _e4=editItem;editItem=function(b){_e4(b);const o=items.find(x=>x.barcode==
  f.onchange=()=>{const x=f.files[0];if(x){$('#pv').src=URL.createObjectURL(x);$('#pv').style.display='block'}};
  f.insertAdjacentHTML('beforebegin',`<div class="box" style="background:var(--g)"><b>📷 صورة المادة</b><img id="pv" ${o.photo?`src="${o.photo}"`:''} style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:8px 0;display:${o.photo?'block':'none'}"><div class="row"><button class="btn s" onclick="pickImg(false)">🖼 اختيار من الجهاز</button><button class="btn s" onclick="pickImg(true)">📸 تصوير بالكاميرا</button></div></div>`)};
 function pickImg(cam){const f=$('#ef');cam?f.setAttribute('capture','environment'):f.removeAttribute('capture');f.click()}
-if(T&&ME)start();
+
