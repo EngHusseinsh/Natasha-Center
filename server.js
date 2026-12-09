@@ -8,15 +8,39 @@ create table if not exists sessions(t text primary key,uid integer)`);
 db.exec(`create table if not exists customers(id integer primary key,name text,phone text);create table if not exists payments(id integer primary key,at text,user text,cid integer,amount real,method text);create table if not exists returns(id integer primary key,at text,user text,sale integer,barcode text,q integer,cash real,method text);create table if not exists expenses(id integer primary key,at text,title text,amount real);create table if not exists receipts(id integer primary key,at text,user text,barcode text,name text,q integer,cost real,supplier text);create table if not exists closes(id integer primary key,at text,user text,expected real,counted real,diff real);create table if not exists kv(k text primary key,v text)`);
 ['alter table items add column offer real default 0',"alter table sales add column disc real default 0","alter table sales add column method text default 'cash'",'alter table sales add column cid integer','alter table sales add column cname text',"alter table sales add column paid real default 0"].forEach(x=>{try{db.exec(x)}catch(e){}});
 db.exec('update sales set paid=total where cid is null and paid=0');
+db.exec(`create table if not exists orders(id integer primary key,code text unique,at text,name text,phone text,address text,delivery integer,note text,lines text,total real,method text,pay text,ref text,status text,seen integer default 0,sale integer);create table if not exists campaigns(id integer primary key,name text,pct real,d1 text default '',d2 text default '',cat text default '',active integer default 1)`);
+['alter table items add column pub integer default 1','alter table items add column wm integer default 0','alter table items add column maint text'].forEach(x=>{try{db.exec(x)}catch(e){}});
 db.exec(`create table if not exists repairs(id integer primary key,at text,user text,cust text,phone text,device text,fault text,status text,cost real,note text);create table if not exists suppliers(id integer primary key,name text,phone text);create table if not exists sledger(id integer primary key,at text,user text,sid integer,kind text,amount real,note text)`);
 ['alter table items add column wprice real default 0','alter table items add column cat text',"alter table items add column minq integer default 3"].forEach(x=>{try{db.exec(x)}catch(e){}});
 const H=p=>crypto.scryptSync(p,'ntc',32).toString('hex'),now=()=>new Date(Date.now()+3*36e5).toISOString().replace('T',' ').slice(0,19);
 if(!db.prepare('select 1 from users').get())db.prepare('insert into users(username,hash,role) values(?,?,?)').run('admin',H(process.env.ADMIN_PASSWORD||'admin123'),'admin');
-const app=express();app.use(express.json({limit:'3mb'}));app.use(express.static(path.join(__dirname,'public')));
+const app=express();app.set('trust proxy',1);app.use(express.json({limit:'3mb'}));app.use(express.static(path.join(__dirname,'public')));
 const log=(u,b,w)=>db.prepare('insert into log(at,user,barcode,what) values(?,?,?,?)').run(now(),u,b,w);
 app.post('/api/login',(q,r)=>{const u=db.prepare('select * from users where username=? and hash=?').get(q.body.username,H(q.body.password||''));
  if(!u)return r.status(401).json({error:'اسم المستخدم أو كلمة المرور غلط'});const t=crypto.randomBytes(24).toString('hex');
  db.prepare('insert into sessions values(?,?)').run(t,u.id);r.json({token:t,user:u.username,role:u.role})});
+
+const hits={},tg=t=>{if(process.env.TG_TOKEN&&process.env.TG_CHAT)fetch(`https://api.telegram.org/bot${process.env.TG_TOKEN}/sendMessage`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:process.env.TG_CHAT,text:t})}).catch(()=>{})},
+ camps=()=>{const d=now().slice(0,10);return db.prepare("select * from campaigns where active=1 and (d1='' or d1<=?) and (d2='' or d2>=?)").all(d,d)},
+ disc=(i,C=camps())=>Math.max(i.offer||0,...C.filter(c=>!c.cat||c.cat===i.cat).map(c=>c.pct));
+app.get(['/shop','/kiosk'],(q,r)=>r.sendFile(path.join(__dirname,'public','catalog.html')));
+app.get('/api/pub/info',(q,r)=>r.json({phone:kv('phone',''),addr:kv('addr',''),payinfo:kv('payinfo','')}));
+app.get('/api/pub/offers',(q,r)=>r.json(camps().map(c=>({name:c.name,pct:c.pct,end:c.d2,cat:c.cat}))));
+app.get('/api/pub/items',(q,r)=>{const C=camps();r.json(db.prepare('select barcode,name,details,price,qty,minq,cat,wm,maint,offer,length(photo)>0 as hp from items where pub=1 order by name').all().map(i=>{const d=disc(i,C);
+ return{barcode:i.barcode,name:i.name,details:i.details,price:i.price,disc:d,final:Math.round(i.price*(1-d/100)),st:i.qty<=0?0:i.qty<=(i.minq??3)?1:2,cat:i.cat,wm:i.wm,maint:i.maint,photo:!!i.hp}}))});
+app.get('/api/pub/photo/:b',(q,r)=>{const i=db.prepare('select photo from items where barcode=? and pub=1').get(q.params.b),m=i&&i.photo&&/^data:(.+?);base64,(.*)$/.exec(i.photo);if(!m)return r.status(404).end();r.type(m[1]).set('Cache-Control','public,max-age=600').send(Buffer.from(m[2],'base64'))});
+app.post('/api/pub/orders',(q,r)=>{const B=q.body,ip=q.ip,t=Date.now();hits[ip]=(hits[ip]||[]).filter(x=>t-x<36e5);if(hits[ip].length>=10)return r.status(429).json({error:'طلبات كثيرة، حاول لاحقاً'});
+ const name=String(B.name||'').trim().slice(0,80),phone=String(B.phone||'').trim().slice(0,20),L=Array.isArray(B.lines)?B.lines.slice(0,30):[],del=B.delivery==='delivery',addr=String(B.address||'').trim().slice(0,300),m=['zaincash','qi'].includes(B.method)?B.method:'zaincash';
+ if(!name||phone.replace(/\D/g,'').length<10)return r.status(400).json({error:'اكتب الاسم ورقم هاتف صحيح'});if(!L.length)return r.status(400).json({error:'السلة فاضية'});if(del&&!addr)return r.status(400).json({error:'اكتب العنوان للتوصيل'});
+ try{let o;db.transaction(()=>{let total=0;const out=[],C=camps();
+  for(const l of L){const n=parseInt(l.q),i=db.prepare('select * from items where barcode=? and pub=1').get(String(l.barcode));if(!i||!(n>0)||n>50)throw new Error('مادة غير صحيحة');if(i.qty<n)throw new Error('الكمية غير متوفرة: '+i.name);
+   const p=Math.round(i.price*(1-disc(i,C)/100));db.prepare('update items set qty=qty-? where barcode=?').run(n,i.barcode);total+=p*n;out.push({barcode:i.barcode,name:i.name,price:p,cost:i.cost,q:n,r:0,serial:'',wm:i.wm||0,cat:i.cat||''})}
+  const code=crypto.randomBytes(4).toString('hex').toUpperCase(),id=db.prepare("insert into orders(code,at,name,phone,address,delivery,note,lines,total,method,pay,status,seen) values(?,?,?,?,?,?,?,?,?,?,'unpaid','new',0)").run(code,now(),name,phone,addr,del?1:0,String(B.note||'').slice(0,300),JSON.stringify(out),total,m).lastInsertRowid;o={id,code,total,out}})();
+  hits[ip].push(t);tg(`🛒 طلب جديد #${o.id}\n${name} — ${phone}\n${del?'توصيل: '+addr:'استلام من المحل'}\n`+o.out.map(l=>`• ${l.name} ×${l.q}`).join('\n')+`\nالمجموع: ${o.total.toLocaleString('en')} د.ع — بانتظار الدفع`);r.json({id:o.id,code:o.code,total:o.total})}catch(e){r.status(400).json({error:e.message})}});
+const ordBy=c=>db.prepare('select * from orders where code=?').get(String(c).toUpperCase());
+app.get('/api/pub/orders/:code',(q,r)=>{const o=ordBy(q.params.code);if(!o)return r.status(404).json({error:'رقم الطلب غير صحيح'});r.json({id:o.id,at:o.at,total:o.total,status:o.status,pay:o.pay,delivery:o.delivery,lines:JSON.parse(o.lines).map(l=>({name:l.name,q:l.q,price:l.price}))})});
+app.post('/api/pub/orders/:code/pay',(q,r)=>{const o=ordBy(q.params.code),ref=String(q.body.ref||'').trim().slice(0,60);if(!o||o.pay!=='unpaid'||o.status==='cancelled')return r.status(400).json({error:'لا يمكن تسجيل الدفع لهذا الطلب'});if(!ref)return r.status(400).json({error:'اكتب رقم العملية'});
+ db.prepare("update orders set pay='submitted',ref=?,seen=0 where id=?").run(ref,o.id);tg(`💳 رقم عملية دفع للطلب #${o.id}: ${ref}\nالمبلغ: ${o.total.toLocaleString('en')} د.ع — ${o.name} ${o.phone}`);r.json({ok:1})});
 app.use('/api',(q,r,n)=>{const u=db.prepare('select u.* from sessions s join users u on u.id=s.uid where s.t=?').get(q.get('x-token'));
  if(!u)return r.status(401).json({error:'سجّل الدخول'});q.u=u;n()});
 const admin=(q,r,n)=>q.u.role==='admin'?n():r.status(403).json({error:'للمشرف فقط'});
@@ -24,8 +48,8 @@ const strip=(q,i)=>{if(q.u.role!=='admin')delete i.cost;return i};
 app.put('/api/items/:b',(q,r)=>{const b=q.params.b,n=q.body,o=db.prepare('select * from items where barcode=?').get(b);
  if(!n.name)return r.status(400).json({error:'اكتب اسم المادة'});
  const cost=q.u.role==='admin'?+n.cost||0:(o?o.cost:0);
- db.prepare(`insert into items(barcode,name,details,price,cost,qty,photo,offer,wprice,cat,minq) values(?,?,?,?,?,?,?,?,?,?,?) on conflict(barcode) do update set name=excluded.name,details=excluded.details,price=excluded.price,cost=excluded.cost,qty=excluded.qty,photo=coalesce(excluded.photo,photo),offer=excluded.offer,wprice=excluded.wprice,cat=excluded.cat,minq=excluded.minq`)
-  .run(b,n.name,n.details||'',+n.price||0,cost,parseInt(n.qty)||0,n.photo||null,Math.min(100,Math.max(0,+n.offer||0)),+n.wprice||0,String(n.cat||'').trim(),n.minq===''||n.minq==null?3:parseInt(n.minq));
+ db.prepare(`insert into items(barcode,name,details,price,cost,qty,photo,offer,wprice,cat,minq,wm,maint,pub) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict(barcode) do update set name=excluded.name,details=excluded.details,price=excluded.price,cost=excluded.cost,qty=excluded.qty,photo=coalesce(excluded.photo,photo),offer=excluded.offer,wprice=excluded.wprice,cat=excluded.cat,minq=excluded.minq,wm=excluded.wm,maint=excluded.maint,pub=excluded.pub`)
+  .run(b,n.name,n.details||'',+n.price||0,cost,parseInt(n.qty)||0,n.photo||null,Math.min(100,Math.max(0,+n.offer||0)),+n.wprice||0,String(n.cat||'').trim(),n.minq===''||n.minq==null?3:parseInt(n.minq),parseInt(n.wm)||0,String(n.maint||'').trim(),n.pub===false||n.pub==='0'?0:1);
  if(!o)log(q.u.username,b,'إضافة مادة: '+n.name);else{
   if(o.price!=n.price)log(q.u.username,b,`السعر ${o.price} ← ${n.price}`);
   if(o.qty!=n.qty)log(q.u.username,b,`الكمية ${o.qty} ← ${n.qty}`)}
@@ -40,14 +64,14 @@ app.get('/api/export',admin,(q,r)=>{const c=v=>'"'+String(v??'').replace(/"/g,'"
  r.type('text/csv').send('\ufeff'+['الباركود,الاسم,السعر,سعر الشراء,الكمية',...db.prepare('select * from items').all().map(i=>[i.barcode,i.name,i.price,i.cost,i.qty].map(c).join(','))].join('\n'))});
 
 const kv=(k,d)=>{const x=db.prepare('select v from kv where k=?').get(k);return x?JSON.parse(x.v):d},setkv=(k,v)=>db.prepare('insert into kv values(?,?) on conflict(k) do update set v=excluded.v').run(k,JSON.stringify(v)),day=()=>now().slice(0,10);
-app.get('/api/settings',(q,r)=>r.json({rate:kv('rate',1500),phone:kv('phone',''),addr:kv('addr','')}));
-app.put('/api/settings',admin,(q,r)=>{['rate','phone','addr'].forEach(k=>q.body[k]!==undefined&&setkv(k,k==='rate'?+q.body[k]:q.body[k]));r.json({ok:1})});
+app.get('/api/settings',(q,r)=>r.json({rate:kv('rate',1500),phone:kv('phone',''),addr:kv('addr',''),payinfo:kv('payinfo','')}));
+app.put('/api/settings',admin,(q,r)=>{['rate','phone','addr','payinfo'].forEach(k=>q.body[k]!==undefined&&setkv(k,k==='rate'?+q.body[k]:q.body[k]));r.json({ok:1})});
 app.post('/api/genbarcode',(q,r)=>{const n=kv('bc',0)+1;setkv('bc',n);r.json({barcode:'NTC'+String(n).padStart(6,'0')})});
 app.post('/api/sales',(q,r)=>{const B=q.body,L=B.lines||[];if(!L.length)return r.status(400).json({error:'السلة فاضية'});
  try{db.transaction(()=>{let sub=0,cost=0;const out=[];
   for(const l of L){const i=db.prepare('select * from items where barcode=?').get(l.barcode);
    if(!i||i.qty<l.q)throw new Error('الكمية غير كافية: '+(i?i.name:l.barcode));
-   const pr=B.wholesale&&i.wprice>0?i.wprice:Math.round(i.price*(1-(i.offer||0)/100));db.prepare('update items set qty=qty-? where barcode=?').run(l.q,l.barcode);
+   const pr=B.wholesale&&i.wprice>0?i.wprice:Math.round(i.price*(1-disc(i)/100));db.prepare('update items set qty=qty-? where barcode=?').run(l.q,l.barcode);
    sub+=pr*l.q;cost+=i.cost*l.q;out.push({barcode:i.barcode,name:i.name,price:pr,cost:i.cost,q:l.q,r:0,serial:String(l.serial||'').trim(),wm:+l.wm||0,cat:i.cat||''})}
   const d=Math.min(100,Math.max(0,+B.discount||0)),total=Math.round(sub*(1-d/100)),m=B.method||'cash',
    cu=B.customer?db.prepare('select * from customers where id=?').get(B.customer):null,paid=cu?Math.min(total,Math.max(0,+B.paid||0)):total,at=now();
@@ -91,7 +115,7 @@ app.get('/api/reports',admin,(q,r)=>{const t=day(),f=q.query.from||t.slice(0,8)+
 
 app.get('/api/items',(q,r)=>{const t=now().slice(0,10),D=n=>new Date(Date.now()+3*36e5-n*864e5).toISOString().slice(0,10),d7=D(6),s0={},s7={},s30={};
  db.prepare("select at,lines from sales where status='ok' and substr(at,1,10)>=?").all(D(29)).forEach(s=>{const a=s.at.slice(0,10);JSON.parse(s.lines).forEach(l=>{const n=l.q-(l.r||0);s30[l.barcode]=(s30[l.barcode]||0)+n;if(a>=d7)s7[l.barcode]=(s7[l.barcode]||0)+n;if(a===t)s0[l.barcode]=(s0[l.barcode]||0)+n})});
- r.json(db.prepare('select * from items order by name').all().map(i=>strip(q,{...i,soldToday:s0[i.barcode]||0,sold7:s7[i.barcode]||0,sold30:s30[i.barcode]||0})))});
+ const C=camps();r.json(db.prepare('select * from items order by name').all().map(i=>strip(q,{...i,disc:disc(i,C),soldToday:s0[i.barcode]||0,sold7:s7[i.barcode]||0,sold30:s30[i.barcode]||0})))});
 app.get('/api/log',admin,(q,r)=>{const s='%'+(q.query.q||'')+'%';r.json(db.prepare('select * from log where at>=? and at<=? and user like ? and (what like ? or barcode like ?) order by id desc limit 1000').all(q.query.from||'0000',(q.query.to||'9999')+' 99','%'+(q.query.user||'')+'%',s,s))});
 app.post('/api/receive',(q,r)=>{const B=q.body,n=parseInt(B.q),i=db.prepare('select * from items where barcode=?').get(B.barcode);
  if(!i||!(n>0))return r.status(400).json({error:'مادة أو كمية غير صحيحة'});const A=q.u.role==='admin';
@@ -115,4 +139,20 @@ app.post('/api/suppliers',admin,(q,r)=>{if(!q.body.name)return r.status(400).jso
 app.post('/api/suppliers/:id/pay',admin,(q,r)=>{const a=+q.body.amount;if(!(a>0))return r.status(400).json({error:'اكتب المبلغ'});db.prepare("insert into sledger(at,user,sid,kind,amount,note) values(?,?,?,'pay',?,'دفعة')").run(now(),q.u.username,q.params.id,a);r.json({ok:1})});
 app.get('/api/suppliers/:id',admin,(q,r)=>r.json(db.prepare('select * from sledger where sid=? order by id desc').all(q.params.id)));
 app.get('/api/backup',admin,(q,r)=>r.type('application/octet-stream').send(db.serialize()));
+
+const oL=(q,o)=>({...o,lines:JSON.parse(o.lines).map(l=>{const x={...l};if(q.u.role!=='admin')delete x.cost;return x})});
+app.get('/api/orders',(q,r)=>r.json(db.prepare('select * from orders order by id desc limit 200').all().map(o=>oL(q,o))));
+app.get('/api/orders/count',(q,r)=>r.json(db.prepare("select count(*) n,coalesce(sum(case when seen=0 then 1 else 0 end),0) fresh from orders where status in ('new','confirmed','ready')").get()));
+app.post('/api/orders/seen',(q,r)=>{db.prepare('update orders set seen=1').run();r.json({ok:1})});
+app.put('/api/orders/:id',(q,r)=>{const o=db.prepare('select * from orders where id=?').get(q.params.id);if(!o)return r.status(404).json({error:'الطلب غير موجود'});
+ const st=q.body.status||o.status,pay=q.body.pay||o.pay;if(o.status==='cancelled'&&st!=='cancelled')return r.status(400).json({error:'الطلب ملغي ولا يمكن إعادته'});
+ db.transaction(()=>{const L=JSON.parse(o.lines);let sale=o.sale;
+  if(st==='cancelled'&&o.status!=='cancelled'){L.forEach(l=>db.prepare('update items set qty=qty+? where barcode=?').run(l.q,l.barcode));if(sale)db.prepare("update sales set status='cancelled' where id=?").run(sale)}
+  if(pay==='paid'&&!sale&&st!=='cancelled')sale=db.prepare('insert into sales(at,user,total,profit,lines,disc,method,cid,cname,paid) values(?,?,?,?,?,?,?,?,?,?)').run(now(),'online',o.total,o.total-L.reduce((a,l)=>a+l.cost*l.q,0),o.lines,0,o.method,null,o.name,o.total).lastInsertRowid;
+  db.prepare('update orders set status=?,pay=?,sale=? where id=?').run(st,pay,sale||null,o.id);log(q.u.username,'',`طلب أونلاين #${o.id}: ${st} / ${pay}`)})();r.json({ok:1})});
+app.get('/api/campaigns',admin,(q,r)=>r.json(db.prepare('select * from campaigns order by id desc').all()));
+app.post('/api/campaigns',admin,(q,r)=>{const B=q.body,p=+B.pct;if(!B.name||!(p>0&&p<=90))return r.status(400).json({error:'اكتب اسم العرض ونسبة بين 1 و 90'});
+ db.prepare('insert into campaigns(name,pct,d1,d2,cat) values(?,?,?,?,?)').run(B.name,p,B.d1||'',B.d2||'',B.cat||'');r.json({ok:1})});
+app.put('/api/campaigns/:id',admin,(q,r)=>{db.prepare('update campaigns set active=? where id=?').run(q.body.active?1:0,q.params.id);r.json({ok:1})});
+app.delete('/api/campaigns/:id',admin,(q,r)=>{db.prepare('delete from campaigns where id=?').run(q.params.id);r.json({ok:1})});
 app.listen(process.env.PORT||3000);
