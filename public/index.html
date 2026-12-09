@@ -85,4 +85,5 @@ async function loadSales(){const s=await api(`/sales?from=${$('#f').value}&to=${
 async function cancelS(i){if(confirm('إلغاء الوصل وإرجاع الكمية للمخزن؟')){await api('/sales/'+i+'/cancel',{method:'POST'});loadSales()}}
 </script>
 <script src="ext.js"></script>
-<script src="ext2.js"></script></body></html>
+<script src="ext2.js"></script>
+<script src="ext3.js"></script></body></html>

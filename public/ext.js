@@ -1,4 +1,4 @@
-let S={rate:1500,phone:'',addr:''},custs=[],SL=[];const PM={cash:'نقد',zaincash:'زين كاش',card:'بطاقة'},eff=i=>Math.round(i.price*(1-(i.offer||0)/100));
+let S={rate:1500,phone:'',addr:''},custs=[],SL=[];const PM={cash:'نقد',zaincash:'زين كاش',card:'بطاقة'},eff=i=>Math.round(i.price*(1-(i.disc||0)/100));
 async function start(){$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#who').innerHTML=esc(ME.user)+' · <a href="#" style="color:#fff" onclick="logout()">خروج</a>';S=await api('/settings');
  const tabs=[['sell','بيع'],['items','المواد'],['sales','المبيعات'],['cust','الزبائن'],['recv','استلام بضاعة'],['close','إغلاق الصندوق'],['count','الجرد']].concat(isA()?[['rep','التقارير'],['exp','المصاريف'],['log','السجل'],['users','الموظفون'],['set','الإعدادات']]:[]);
  $('#nav').innerHTML=tabs.map(t=>`<button id="t-${t[0]}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');go('sell')}
