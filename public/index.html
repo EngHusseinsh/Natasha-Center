@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet"><title>مركز نتاشا</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#5a1128">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet"><title>مركز نتاشا</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#5a1128">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
@@ -7,7 +7,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:Tajawal,Tahoma,"Segoe UI",sans-serif;font-size:17px;background:var(--g);color:var(--t)}
 header{background:var(--bd);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:24px}
-header span:first-child:before{content:"ن";display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--b2);color:var(--bd);margin-inline-end:10px;font-size:22px}
+header span:first-child:before{content:"";display:inline-block;width:46px;height:46px;border-radius:13px;background:url(icon.svg) center/cover;margin-inline-end:10px;vertical-align:middle}
 #who{font-weight:400;font-size:15px;color:#f3d9e0}
 nav{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--g2);overflow-x:auto;position:sticky;top:0;z-index:5}
 nav button{flex:none;padding:12px 18px;border:0;border-radius:999px;background:var(--g);font:inherit;font-weight:700;color:var(--t);cursor:pointer;min-height:48px;white-space:nowrap}
@@ -32,7 +32,7 @@ img.ph{width:64px;height:64px;object-fit:cover;border-radius:12px}
 #login main{padding-top:40px}#login h3{font-size:24px}
 </style></head><body>
 <header><span>مركز نتاشا</span><span id="who" class="sm"></span></header>
-<div id="login"><main><div class="box"><h3>تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم"><input id="lp" type="password" placeholder="كلمة المرور"><button class="btn" onclick="login()">دخول</button><p id="le" class="tag"></p></div></main></div>
+<div id="login"><main><div class="box" style="text-align:center"><img src="icon.svg" width="96" height="96" style="border-radius:24px" alt=""><h2 style="margin:8px 0 0">مركز نتاشا</h2><h3 style="font-weight:400">تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم"><input id="lp" type="password" placeholder="كلمة المرور"><button class="btn" onclick="login()">دخول</button><p id="le" class="tag"></p></div></main></div>
 <div id="app" class="hide"><nav id="nav"></nav><main id="v"></main></div>
 <script>
 let T=localStorage.t,ME=JSON.parse(localStorage.me||'null'),items=[],cart=[],tab='sell',scn;

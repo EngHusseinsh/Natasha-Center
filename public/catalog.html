@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مركز نتاشا</title>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet"><meta name="theme-color" content="#5a1128">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet"><meta name="theme-color" content="#5a1128"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{--b:#8b1e3f;--b2:#c2476a;--bd:#5a1128;--g:#f7f3f4;--g2:#e6d9dd;--t:#241a1d;--ok:#1f8a4c;--w:#d9480f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:Tajawal,Tahoma,sans-serif;font-size:17px;background:var(--g);color:var(--t)}
@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse}td{padding:10px 4px;border-bottom:1px 
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.kiosk .card .nm{font-size:20px}.kiosk .pr{font-size:26px}.kiosk #grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.kiosk .sheet{max-width:820px;font-size:20px}
 .err{color:var(--w);font-weight:700}
 </style></head><body>
-<header><div><b>مركز نتاشا</b><small id="sub"></small></div><div class="row" style="flex:0"><button class="hb hide" id="trk" onclick="track()">تتبع طلبي</button><button class="hb hide" id="cb" onclick="openCart()">🛒 السلة (<span id="cn">0</span>)</button></div></header>
+<header><div style="display:flex;align-items:center;gap:10px"><img src="icon.svg" width="46" height="46" style="border-radius:13px" alt=""><div><b>مركز نتاشا</b><small id="sub"></small></div></div><div class="row" style="flex:0"><button class="hb hide" id="trk" onclick="track()">تتبع طلبي</button><button class="hb hide" id="cb" onclick="openCart()">🛒 السلة (<span id="cn">0</span>)</button></div></header>
 <div id="offers"></div><div class="bar"><input id="q" placeholder="ابحث عن منتج..." oninput="draw()"><div id="chips"></div><div id="sfw"></div></div><div id="grid"></div><div id="modal" class="hide" onclick="if(event.target===this)closeM()"><div class="sheet" id="sh"></div></div>
 <script>
 const KIOSK=location.pathname.startsWith('/kiosk'),$=s=>document.querySelector(s),fm=n=>Number(n).toLocaleString('en')+' د.ع',esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
